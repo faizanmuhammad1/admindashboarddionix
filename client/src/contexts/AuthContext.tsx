@@ -82,6 +82,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const login = async (credentials: LoginRequest) => {
     setIsLoading(true);
     try {
+      // Use real API
       const response = await fetch(`${API_BASE}/login`, {
         method: "POST",
         headers: {
@@ -91,7 +92,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await response
+          .json()
+          .catch(() => ({ message: "Login failed" }));
         throw new Error(error.message || "Login failed");
       }
 
@@ -99,6 +102,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(data.user);
       saveTokens(data.token, data.refreshToken);
     } catch (error) {
+      console.error("Login error:", error);
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        throw new Error("Unable to connect to server. Please try again later.");
+      }
       throw error;
     } finally {
       setIsLoading(false);
@@ -109,6 +116,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const register = async (userData: CreateUserRequest) => {
     setIsLoading(true);
     try {
+      // Use real API
       const response = await fetch(`${API_BASE}/register`, {
         method: "POST",
         headers: {
@@ -118,7 +126,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await response
+          .json()
+          .catch(() => ({ message: "Registration failed" }));
         throw new Error(error.message || "Registration failed");
       }
 
@@ -126,6 +136,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(data.user);
       saveTokens(data.token, data.refreshToken);
     } catch (error) {
+      console.error("Registration error:", error);
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        throw new Error("Unable to connect to server. Please try again later.");
+      }
       throw error;
     } finally {
       setIsLoading(false);
@@ -212,50 +226,52 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  // Load user profile on mount
-  const loadUserProfile = async () => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
+  useEffect(() => {
+    // Load user profile on mount
+    const loadUserProfile = async () => {
+      const token = localStorage.getItem("accessToken");
+      if (!token) {
+        setIsLoading(false);
+        return;
+      }
 
-    try {
-      const response = await authenticatedRequest(`${API_BASE}/profile`);
+      try {
+        // Use real API
+        const response = await authenticatedRequest(`${API_BASE}/profile`);
 
-      if (response.status === 401) {
-        // Try to refresh token
-        try {
-          await refreshToken();
-          // Retry getting profile with new token
-          const retryResponse = await authenticatedRequest(
-            `${API_BASE}/profile`
-          );
-          if (retryResponse.ok) {
-            const userData = await retryResponse.json();
-            setUser(userData);
-          } else {
+        if (response.status === 401) {
+          // Try to refresh token
+          try {
+            await refreshToken();
+            // Retry getting profile with new token
+            const retryResponse = await authenticatedRequest(
+              `${API_BASE}/profile`
+            );
+            if (retryResponse.ok) {
+              const userData = await retryResponse.json();
+              setUser(userData);
+            } else {
+              clearTokens();
+            }
+          } catch {
             clearTokens();
           }
-        } catch {
+        } else if (response.ok) {
+          const userData = await response.json();
+          setUser(userData);
+        } else {
           clearTokens();
         }
-      } else if (response.ok) {
-        const userData = await response.json();
-        setUser(userData);
-      } else {
+      } catch (error) {
+        console.error("Failed to load user profile:", error);
         clearTokens();
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error("Failed to load user profile:", error);
-      clearTokens();
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    };
 
-  useEffect(() => {
     loadUserProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const value: AuthContextType = {

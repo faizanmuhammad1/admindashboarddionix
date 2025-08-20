@@ -11,7 +11,8 @@ import {
   Calendar,
   Briefcase,
 } from "lucide-react";
-import { Job } from "../types/jobs";
+import { Job, JobFilters } from "../types/jobs";
+import { jobService } from "../services/jobService";
 
 interface JobListProps {
   onCreateJob: () => void;
@@ -33,66 +34,32 @@ export function JobList({
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
 
-  // Mock data - replace with actual API call
+  // Load jobs from API
   useEffect(() => {
-    const mockJobs: Job[] = [
-      {
-        id: "1",
-        title: "Senior Frontend Developer",
-        department: "Engineering",
-        location: "Remote",
-        type: "full-time",
-        salaryRange: "$80,000 - $120,000",
-        description:
-          "We are looking for a skilled Senior Frontend Developer to join our team...",
-        requirements: ["React", "TypeScript", "5+ years experience"],
-        postedDate: "2024-01-15",
-        closingDate: "2024-02-15",
-        status: "active",
-        applicationsCount: 25,
-      },
-      {
-        id: "2",
-        title: "UX/UI Designer",
-        department: "Design",
-        location: "New York, NY",
-        type: "full-time",
-        salaryRange: "$70,000 - $90,000",
-        description:
-          "Join our design team to create amazing user experiences...",
-        requirements: ["Figma", "User Research", "3+ years experience"],
-        postedDate: "2024-01-10",
-        closingDate: "2024-02-10",
-        status: "active",
-        applicationsCount: 18,
-      },
-      {
-        id: "3",
-        title: "Backend Developer Intern",
-        department: "Engineering",
-        location: "San Francisco, CA",
-        type: "internship",
-        salaryRange: "$20/hour",
-        description: "Summer internship program for backend development...",
-        requirements: ["Node.js", "Database knowledge", "Student status"],
-        postedDate: "2024-01-05",
-        closingDate: "2024-01-25",
-        status: "closed",
-        applicationsCount: 42,
-      },
-    ];
-    setJobs(mockJobs);
-  }, []);
+    const loadJobs = async () => {
+      try {
+        const filters: JobFilters = {};
 
-  const filteredJobs = jobs.filter((job) => {
-    const matchesSearch =
-      job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.department.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === "all" || job.status === filterStatus;
-    const matchesType = filterType === "all" || job.type === filterType;
+        if (searchTerm) {
+          filters.search = searchTerm;
+        }
+        if (filterStatus !== "all") {
+          filters.status = filterStatus;
+        }
+        if (filterType !== "all") {
+          filters.type = filterType;
+        }
 
-    return matchesSearch && matchesStatus && matchesType;
-  });
+        const response = await jobService.getJobs(filters);
+        setJobs(response.jobs);
+      } catch (error) {
+        console.error("Failed to load jobs:", error);
+        // Handle error appropriately - could show toast notification
+      }
+    };
+
+    loadJobs();
+  }, [searchTerm, filterStatus, filterType]);
 
   const getStatusBadge = (status: string) => {
     const statusClasses = {
@@ -179,7 +146,7 @@ export function JobList({
 
       {/* Job Cards */}
       <div className="grid gap-6">
-        {filteredJobs.map((job) => (
+        {jobs.map((job) => (
           <div
             key={job.id}
             className="bg-zinc-950 rounded-lg border border-zinc-800 p-6 hover:border-zinc-700 transition-all"
@@ -261,7 +228,7 @@ export function JobList({
         ))}
       </div>
 
-      {filteredJobs.length === 0 && (
+      {jobs.length === 0 && (
         <div className="text-center py-12">
           <div className="bg-zinc-950 rounded-lg border border-zinc-800 p-8">
             <Briefcase className="h-12 w-12 text-zinc-600 mx-auto mb-4" />

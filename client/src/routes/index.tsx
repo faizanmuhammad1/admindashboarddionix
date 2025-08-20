@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { AuthComponent } from "@/components/AuthComponent";
 import { Dashboard } from "@/components/Dashboard";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -11,11 +12,7 @@ function Index() {
   const { isAuthenticated, user, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-      </div>
-    );
+    return <LoadingSpinner fullScreen text="Loading dashboard..." />;
   }
 
   if (!isAuthenticated || !user) {
@@ -24,5 +21,3 @@ function Index() {
 
   return <Dashboard />;
 }
-
-export default Index;

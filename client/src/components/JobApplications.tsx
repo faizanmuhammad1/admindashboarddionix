@@ -14,7 +14,8 @@ import {
   XCircle,
   Clock,
 } from "lucide-react";
-import { Job, Applicant } from "../types/jobs";
+import { Job, Applicant, ApplicationFilters } from "../types/jobs";
+import { jobService } from "../services/jobService";
 
 interface JobApplicationsProps {
   job: Job;
@@ -29,61 +30,29 @@ export function JobApplications({ job, onClose }: JobApplicationsProps) {
     null
   );
 
-  // Mock data - replace with actual API call
+  // Load applications from API
   useEffect(() => {
-    const mockApplicants: Applicant[] = [
-      {
-        id: "1",
-        firstName: "John",
-        lastName: "Doe",
-        email: "john.doe@email.com",
-        phone: "+1 (555) 123-4567",
-        location: "New York, NY",
-        appliedDate: "2024-01-20",
-        status: "pending",
-        experience: "5 years",
-        rating: 4,
-        coverLetter: "I am excited to apply for this position...",
-      },
-      {
-        id: "2",
-        firstName: "Jane",
-        lastName: "Smith",
-        email: "jane.smith@email.com",
-        phone: "+1 (555) 987-6543",
-        location: "San Francisco, CA",
-        appliedDate: "2024-01-18",
-        status: "shortlisted",
-        experience: "7 years",
-        rating: 5,
-        coverLetter: "With my extensive background in...",
-      },
-      {
-        id: "3",
-        firstName: "Mike",
-        lastName: "Johnson",
-        email: "mike.johnson@email.com",
-        phone: "+1 (555) 456-7890",
-        location: "Remote",
-        appliedDate: "2024-01-16",
-        status: "reviewed",
-        experience: "3 years",
-        rating: 3,
-      },
-    ];
-    setApplicants(mockApplicants);
-  }, [job.id]);
+    const loadApplications = async () => {
+      try {
+        const filters: ApplicationFilters = {};
 
-  const filteredApplicants = applicants.filter((applicant) => {
-    const matchesSearch =
-      applicant.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      applicant.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      applicant.email.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus =
-      filterStatus === "all" || applicant.status === filterStatus;
+        if (searchTerm) {
+          filters.search = searchTerm;
+        }
+        if (filterStatus !== "all") {
+          filters.status = filterStatus;
+        }
 
-    return matchesSearch && matchesStatus;
-  });
+        const response = await jobService.getJobApplications(job.id, filters);
+        setApplicants(response.applications);
+      } catch (error) {
+        console.error("Failed to load applications:", error);
+        // Handle error appropriately - could show toast notification
+      }
+    };
+
+    loadApplications();
+  }, [job.id, searchTerm, filterStatus]);
 
   const getStatusBadge = (status: string) => {
     const statusClasses = {
@@ -167,9 +136,7 @@ export function JobApplications({ job, onClose }: JobApplicationsProps) {
               <h2 className="text-xl font-semibold text-white mb-1">
                 Applications for {job.title}
               </h2>
-              <p className="text-zinc-400">
-                {filteredApplicants.length} of {applicants.length} applications
-              </p>
+              <p className="text-zinc-400">{applicants.length} applications</p>
             </div>
             <button
               onClick={onClose}
@@ -209,7 +176,7 @@ export function JobApplications({ job, onClose }: JobApplicationsProps) {
 
             {/* Applicants List */}
             <div className="space-y-4">
-              {filteredApplicants.map((applicant) => (
+              {applicants.map((applicant) => (
                 <div
                   key={applicant.id}
                   className="bg-zinc-900 rounded-lg border border-zinc-800 p-6 hover:border-zinc-700 transition-all"
@@ -312,7 +279,7 @@ export function JobApplications({ job, onClose }: JobApplicationsProps) {
               ))}
             </div>
 
-            {filteredApplicants.length === 0 && (
+            {applicants.length === 0 && (
               <div className="text-center py-12">
                 <div className="bg-zinc-900 rounded-lg border border-zinc-800 p-8">
                   <div className="h-12 w-12 text-zinc-600 mx-auto mb-4">

@@ -8,166 +8,205 @@ import {
   ApplicationFilters,
 } from "../types/jobs";
 
-// Mock API service for job management
-// Replace these with actual API calls to your backend
+// Job API service for job management
+const API_BASE_URL = "http://localhost:3000/api"; // Backend API base URL
 
-const API_BASE_URL = "/api"; // Update this to your actual API base URL
+// Helper function to get auth token
+const getAuthToken = () => {
+  return localStorage.getItem("accessToken");
+};
+
+// Helper function for authenticated requests
+const authenticatedRequest = async (url: string, options: RequestInit = {}) => {
+  const token = getAuthToken();
+
+  return fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers,
+    },
+  });
+};
 
 class JobService {
   // Job CRUD operations
-  async getJobs(filters?: JobFilters): Promise<JobListResponse> {
-    // Mock implementation - replace with actual API call
-    const mockJobs: Job[] = [
-      {
-        id: "1",
-        title: "Senior Frontend Developer",
-        department: "Engineering",
-        location: "Remote",
-        type: "full-time",
-        salaryRange: "$80,000 - $120,000",
-        description:
-          "We are looking for a skilled Senior Frontend Developer to join our team...",
-        requirements: ["React", "TypeScript", "5+ years experience"],
-        postedDate: "2024-01-15",
-        closingDate: "2024-02-15",
-        status: "active",
-        applicationsCount: 25,
-      },
-      {
-        id: "2",
-        title: "UX/UI Designer",
-        department: "Design",
-        location: "New York, NY",
-        type: "full-time",
-        salaryRange: "$70,000 - $90,000",
-        description:
-          "Join our design team to create amazing user experiences...",
-        requirements: ["Figma", "User Research", "3+ years experience"],
-        postedDate: "2024-01-10",
-        closingDate: "2024-02-10",
-        status: "active",
-        applicationsCount: 18,
-      },
-    ];
+  async getJobs(
+    filters?: JobFilters,
+    page = 1,
+    limit = 10
+  ): Promise<JobListResponse> {
+    try {
+      const queryParams = new URLSearchParams();
 
-    return {
-      jobs: mockJobs,
-      total: mockJobs.length,
-      page: 1,
-      limit: 10,
-    };
+      if (filters?.search) {
+        queryParams.append("search", filters.search);
+      }
+      if (filters?.department) {
+        queryParams.append("department", filters.department);
+      }
+      if (filters?.type) {
+        queryParams.append("type", filters.type);
+      }
+      if (filters?.status) {
+        queryParams.append("status", filters.status);
+      }
+
+      queryParams.append("page", page.toString());
+      queryParams.append("limit", limit.toString());
+
+      const url = `${API_BASE_URL}/jobs?${queryParams.toString()}`;
+      const response = await authenticatedRequest(url);
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch jobs");
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error fetching jobs:", error);
+      throw error;
+    }
   }
 
   async getJob(id: string): Promise<Job> {
-    // Mock implementation
-    const jobs = await this.getJobs();
-    const job = jobs.jobs.find((j) => j.id === id);
-    if (!job) {
-      throw new Error("Job not found");
+    try {
+      const response = await authenticatedRequest(`${API_BASE_URL}/jobs/${id}`);
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error("Job not found");
+        }
+        throw new Error("Failed to fetch job");
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error fetching job:", error);
+      throw error;
     }
-    return job;
   }
 
   async createJob(jobData: JobFormData): Promise<Job> {
-    // Mock implementation - replace with actual API call
-    const newJob: Job = {
-      id: Date.now().toString(),
-      ...jobData,
-      salaryRange: `$${parseInt(jobData.salaryMin).toLocaleString()} - $${parseInt(jobData.salaryMax).toLocaleString()}`,
-      postedDate: new Date().toISOString().split("T")[0],
-      applicationsCount: 0,
-    };
+    try {
+      const response = await authenticatedRequest(`${API_BASE_URL}/jobs`, {
+        method: "POST",
+        body: JSON.stringify(jobData),
+      });
 
-    console.log("Creating job:", newJob);
-    return newJob;
+      if (!response.ok) {
+        throw new Error("Failed to create job");
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error creating job:", error);
+      throw error;
+    }
   }
 
   async updateJob(id: string, jobData: JobFormData): Promise<Job> {
-    // Mock implementation - replace with actual API call
-    const existingJob = await this.getJob(id);
-    const updatedJob: Job = {
-      ...existingJob,
-      ...jobData,
-      salaryRange: `$${parseInt(jobData.salaryMin).toLocaleString()} - $${parseInt(jobData.salaryMax).toLocaleString()}`,
-    };
+    try {
+      const response = await authenticatedRequest(
+        `${API_BASE_URL}/jobs/${id}`,
+        {
+          method: "PUT",
+          body: JSON.stringify(jobData),
+        }
+      );
 
-    console.log("Updating job:", updatedJob);
-    return updatedJob;
+      if (!response.ok) {
+        throw new Error("Failed to update job");
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error updating job:", error);
+      throw error;
+    }
   }
 
   async deleteJob(id: string): Promise<void> {
-    // Mock implementation - replace with actual API call
-    console.log("Deleting job:", id);
+    try {
+      const response = await authenticatedRequest(
+        `${API_BASE_URL}/jobs/${id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to delete job");
+      }
+    } catch (error) {
+      console.error("Error deleting job:", error);
+      throw error;
+    }
   }
 
   // Application operations
   async getJobApplications(
     jobId: string,
-    filters?: ApplicationFilters
+    filters?: ApplicationFilters,
+    page = 1,
+    limit = 10
   ): Promise<ApplicationListResponse> {
-    // Mock implementation - replace with actual API call
-    const mockApplications: Applicant[] = [
-      {
-        id: "1",
-        firstName: "John",
-        lastName: "Doe",
-        email: "john.doe@email.com",
-        phone: "+1 (555) 123-4567",
-        location: "New York, NY",
-        appliedDate: "2024-01-20",
-        status: "pending",
-        experience: "5 years",
-        rating: 4,
-        coverLetter: "I am excited to apply for this position...",
-      },
-      {
-        id: "2",
-        firstName: "Jane",
-        lastName: "Smith",
-        email: "jane.smith@email.com",
-        phone: "+1 (555) 987-6543",
-        location: "San Francisco, CA",
-        appliedDate: "2024-01-18",
-        status: "shortlisted",
-        experience: "7 years",
-        rating: 5,
-        coverLetter: "With my extensive background in...",
-      },
-    ];
+    try {
+      const queryParams = new URLSearchParams();
 
-    return {
-      applications: mockApplications,
-      total: mockApplications.length,
-      page: 1,
-      limit: 10,
-    };
+      if (filters?.search) {
+        queryParams.append("search", filters.search);
+      }
+      if (filters?.status) {
+        queryParams.append("status", filters.status);
+      }
+      if (filters?.appliedDateFrom) {
+        queryParams.append("appliedDateFrom", filters.appliedDateFrom);
+      }
+      if (filters?.appliedDateTo) {
+        queryParams.append("appliedDateTo", filters.appliedDateTo);
+      }
+
+      queryParams.append("page", page.toString());
+      queryParams.append("limit", limit.toString());
+
+      const url = `${API_BASE_URL}/jobs/${jobId}/applications?${queryParams.toString()}`;
+      const response = await authenticatedRequest(url);
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch job applications");
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error fetching job applications:", error);
+      throw error;
+    }
   }
 
   async updateApplicationStatus(
     applicationId: string,
     status: string
   ): Promise<Applicant> {
-    // Mock implementation - replace with actual API call
-    console.log("Updating application status:", applicationId, status);
+    try {
+      const response = await authenticatedRequest(
+        `${API_BASE_URL}/applications/${applicationId}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ status }),
+        }
+      );
 
-    // Return mock updated applicant
-    return {
-      id: applicationId,
-      firstName: "John",
-      lastName: "Doe",
-      email: "john.doe@email.com",
-      phone: "+1 (555) 123-4567",
-      location: "New York, NY",
-      appliedDate: "2024-01-20",
-      status: status as
-        | "pending"
-        | "reviewed"
-        | "shortlisted"
-        | "rejected"
-        | "hired",
-      experience: "5 years",
-      rating: 4,
-    };
+      if (!response.ok) {
+        throw new Error("Failed to update application status");
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error updating application status:", error);
+      throw error;
+    }
   }
 
   // Statistics
@@ -177,13 +216,18 @@ class JobService {
     totalApplications: number;
     pendingApplications: number;
   }> {
-    // Mock implementation - replace with actual API call
-    return {
-      totalJobs: 15,
-      activeJobs: 12,
-      totalApplications: 156,
-      pendingApplications: 42,
-    };
+    try {
+      const response = await authenticatedRequest(`${API_BASE_URL}/jobs/stats`);
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch job statistics");
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error("Error fetching job statistics:", error);
+      throw error;
+    }
   }
 }
 

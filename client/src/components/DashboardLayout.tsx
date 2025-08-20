@@ -4,15 +4,11 @@ import { Link, useLocation } from "@tanstack/react-router";
 import {
   Home,
   User,
-  Settings,
-  BarChart3,
-  FileText,
   LogOut,
   Menu,
   X,
   Bell,
   Search,
-  Users,
   Briefcase,
 } from "lucide-react";
 
@@ -27,20 +23,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: Home },
-    {
-      name: "Analytics",
-      href: "/analytics",
-      icon: BarChart3,
-    },
-    {
-      name: "Reports",
-      href: "/reports",
-      icon: FileText,
-    },
     { name: "Jobs", href: "/jobs", icon: Briefcase },
-    { name: "Users", href: "/users", icon: Users },
     { name: "Profile", href: "/profile", icon: User },
-    { name: "Settings", href: "/settings", icon: Settings },
   ];
 
   const isCurrentPath = (href: string) => {

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { JobList } from "./JobList";
 import { JobForm } from "./JobForm";
 import { JobApplications } from "./JobApplications";
-import { DebugRoute } from "./DebugRoute";
 import { Job, JobFormData } from "../types/jobs";
 
 type View = "list" | "create" | "edit" | "applications";
@@ -87,7 +86,6 @@ export function Jobs() {
 
   return (
     <div>
-      <DebugRoute />
       {currentView === "list" && (
         <JobList
           onCreateJob={handleCreateJob}
